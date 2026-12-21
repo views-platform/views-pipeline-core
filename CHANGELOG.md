@@ -23,7 +23,42 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project use
 
 ---
 
-## [3.6.0] — unreleased
+## [3.7.0] — 2026-12-21
+
+### Added
+- **Two file categories for the FAO death tables** (#657): `FileMetadata` accepts
+  `historical_country` and `historical_admin1` beside `forecast` and `historical`. The four
+  live in one closed tuple, `FILE_CATEGORIES`, in `modules/datastore/datastore.py`. Any other
+  value is still refused before the upload, and the message lists the four. Written by
+  views-postprocessing (its #384), read by views-faoapi (its #812). ADR-046 §6 records the
+  table of categories.
+
+### Removed
+- **Three unused pieces** (#633): the `DataFetchStrategy` protocol in `types.py`, which was
+  declared and never wired in, and the file helpers `save_arrow_parquet` and
+  `generate_evaluation_report_name`. No caller in the organisation; not in the
+  public-surface snapshot.
+- **Eight wandb helper functions that nothing called** (#632), from
+  `views_pipeline_core.modules.wandb`: `add_wandb_metrics`, `wandb_alert`,
+  `timestamp_to_date`, `format_evaluation_dict`, `format_metadata_dict`, `get_latest_run`,
+  `get_run_by_timestamp` and the private `_fetch_qualifying_runs`. `WandBModule` has its own
+  alert and metric methods; the run lookups were for a report path that now reads the saved
+  evaluation frame. `log_wandb_log_dict` and the four functions it uses stay: the evaluation
+  step calls them. Not in the public-surface snapshot; no caller in the organisation.
+- **Nine Appwrite and datastore methods that nothing on the platform called** (#635), and the
+  unused Appwrite `Users` service handle. On `AppWriteFileModule`: `upload_file_from_bytes`,
+  `upload_file_from_bytes_with_metadata`, `list_buckets`, `debug_collection_attributes`,
+  `get_user_preferences`. On `DatastoreModule`: `upload_predictions` (deprecated; use
+  `upload_data`, same arguments), `update_prediction_metadata`, `delete_prediction`,
+  `list_all_predictions`. Checked against every repository in the organisation; views-faoapi
+  and views-crafdapi confirmed they use their own copies.
+  With them went code only they used: `_build_metadata_document` (closing #587: one
+  metadata document builder remains) and the `file_bytes` argument of the private hash
+  helper. **Not a major:** none of these names is in the public-surface snapshot, and no
+  caller exists in any repository of the organisation; same reasoning as the 3.3.0 removal
+  (#512). Removed without a deprecation cycle, on the maintainer's decision (2026-11-27).
+
+## [3.6.0] — 2026-11-25
 
 The delivery moves to Appwrite's TablesDB API (epic #599). Needed for the CRAF'd launch: a key
 created in a per-audience Appwrite project after the TablesDB rename holds only `rows.*` /

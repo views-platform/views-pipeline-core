@@ -95,6 +95,13 @@ class MetadataSearchIncomplete(RuntimeError):
 #: agree, so a drift fails rather than silently truncating a partner's delivery.
 MAX_DESCRIPTION_LENGTH = 255
 
+#: The closed list of metadata categories a file may be uploaded under. Readers select
+#: files by category, so a value outside this list is refused before the upload.
+#: ``historical_country`` and ``historical_admin1`` hold the recorded deaths per country
+#: and per province that views-postprocessing delivers for the FAO (ADR-046 amendment of
+#: 2026-12-21).
+FILE_CATEGORIES = ("forecast", "historical", "historical_country", "historical_admin1")
+
 
 class FileMetadata:
     """Metadata container for prediction files with validation.
@@ -108,12 +115,12 @@ class FileMetadata:
         name: Model name or identifier for the prediction.
         type: Type of model (e.g., 'model', 'postprocessor', 'ensemble').
         targets: List of target variable names (e.g., ['pred_ged_sb', 'pred_ged_ns']).
-        category: Either 'forecast' or 'historical' to categorize the prediction.
+        category: One of ``FILE_CATEGORIES``.
         description: Optional human-readable description of the prediction file.
 
     Raises:
         TypeError: If any argument has an incorrect type.
-        ValueError: If category is not 'forecast' or 'historical'.
+        ValueError: If category is not one of ``FILE_CATEGORIES``.
 
     Example:
         >>> metadata = FileMetadata(
@@ -144,13 +151,13 @@ class FileMetadata:
             name: Model name or identifier.
             type: Type of model (e.g., 'model', 'postprocessor', 'ensemble').
             targets: List of target variable names being predicted.
-            category: Must be either 'forecast' or 'historical'.
+            category: Must be one of ``FILE_CATEGORIES``.
             description: Optional description of the file.
 
         Raises:
             TypeError: If loa, name, or type are not strings, if targets is not
                 a list of strings, or if description is not a string/None.
-            ValueError: If category is not 'forecast' or 'historical'.
+            ValueError: If category is not one of ``FILE_CATEGORIES``.
         """
         if not isinstance(loa, str):
             raise TypeError("loa must be a string")
@@ -172,8 +179,8 @@ class FileMetadata:
                 f"write, which happens AFTER the file has been uploaded and would "
                 f"leave an orphan in the bucket."
             )
-        if category not in ["forecast", "historical"]:
-            raise ValueError(f"category must be either 'forecast' or 'historical'. Got: {category}")
+        if category not in FILE_CATEGORIES:
+            raise ValueError(f"category must be one of {FILE_CATEGORIES}. Got: {category!r}")
 
         self.loa = loa
         self.name = name
@@ -284,52 +291,6 @@ class DatastoreModule:
             self.__appwrite_file_manager_config
         )
 
-    def upload_predictions(
-        self,
-        file: Union[Path, str, pd.DataFrame],
-        filename: str,
-        loa: str,
-        name: Optional[str],
-        type: str,
-        targets: List[str],
-        category: str,
-        description: Optional[str] = None,
-    ) -> OperationResult:
-        """Upload a prediction file with metadata (DEPRECATED).
-
-        .. deprecated::
-            Use :meth:`upload_data` instead. This method is maintained for
-            backward compatibility and simply delegates to upload_data.
-
-        Args:
-            file: Path to the file or DataFrame to upload.
-            filename: Name to give the file in storage.
-            loa: Level of analysis (e.g., 'pgm', 'cm').
-            name: Model name. If None, uses model_path.model_name.
-            type: Type of model (e.g., 'model', 'postprocessor', 'ensemble').
-            targets: List of target variable names.
-            category: Either 'forecast' or 'historical'.
-            description: Optional description of the prediction.
-
-        Returns:
-            OperationResult with success status and uploaded file data.
-
-        Raises:
-            NotImplementedError: If file is a DataFrame (not yet supported).
-            TypeError: If file is not a Path, str, or DataFrame.
-        """
-        logger.warning("upload_predictions is deprecated. Use upload_data instead.")
-        return self.upload_data(
-            file=file,
-            filename=filename,
-            loa=loa,
-            name=name,
-            type=type,
-            targets=targets,
-            category=category,
-            description=description,
-        )
-    
     def upload_data(
         self,
         file: Union[Path, str, pd.DataFrame],
@@ -355,7 +316,7 @@ class DatastoreModule:
             name: Model name or identifier. If None, uses model_path.model_name.
             type: Type of model (e.g., 'model', 'postprocessor', 'ensemble').
             targets: List of target variable names being predicted.
-            category: Must be 'forecast' or 'historical'.
+            category: Must be one of ``FILE_CATEGORIES``.
             description: Optional human-readable description.
 
         Returns:
@@ -674,62 +635,6 @@ class DatastoreModule:
                 error=str(e),
                 code="UNKNOWN_ERROR"
             )
-    
-    def update_prediction_metadata(
-        self,
-        file_id: str,
-        metadata_updates: Dict[str, Any]
-    ) -> OperationResult:
-        """
-        Update metadata for a specific prediction file.
-        
-        Args:
-            file_id: The ID of the file to update
-            metadata_updates: Dictionary of metadata fields to update
-            
-        Returns:
-            OperationResult with the update status
-        """
-        return self.__appwrite_file_manager.metadata_manager.update_file_metadata(
-            file_id=file_id,
-            metadata_updates=metadata_updates,
-            collection_name=self.__appwrite_file_manager_config.collection_name,
-            collection_id=self.__appwrite_file_manager_config.collection_id,
-            database_id=self.__appwrite_file_manager_config.database_id,
-        )
-    
-    def delete_prediction(self, file_id: str) -> OperationResult:
-        """
-        Delete a prediction file and its metadata.
-        
-        Args:
-            file_id: The ID of the file to delete
-            
-        Returns:
-            OperationResult with the deletion status
-        """
-        # Delete the file from storage
-        delete_result = self.__appwrite_file_manager.delete_file(
-            bucket_id=self.__appwrite_file_manager_config.bucket_id,
-            file_id=file_id
-        )
-        
-        if not delete_result.success:
-            logger.error(f"Failed to delete file {file_id}: {delete_result.error}")
-        
-        return delete_result
-    
-    def list_all_predictions(
-        self,
-    ) -> List[Dict[str, Any]]:
-        """
-        List all predictions for the current model.
-        
-        Returns:
-            List of prediction metadata documents
-        """
-        filters = {"name": self.model_path.model_name}
-        return self.get_predictions_by_metadata(filters=filters)
     
     # Debug
     def list_all_predictions_unfiltered(self) -> List[Dict[str, Any]]:
