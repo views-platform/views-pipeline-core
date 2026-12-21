@@ -95,6 +95,13 @@ class MetadataSearchIncomplete(RuntimeError):
 #: agree, so a drift fails rather than silently truncating a partner's delivery.
 MAX_DESCRIPTION_LENGTH = 255
 
+#: The closed list of metadata categories a file may be uploaded under. Readers select
+#: files by category, so a value outside this list is refused before the upload.
+#: ``historical_country`` and ``historical_admin1`` hold the recorded deaths per country
+#: and per province that views-postprocessing delivers for the FAO (ADR-046 amendment of
+#: 2026-12-21).
+FILE_CATEGORIES = ("forecast", "historical", "historical_country", "historical_admin1")
+
 
 class FileMetadata:
     """Metadata container for prediction files with validation.
@@ -108,12 +115,12 @@ class FileMetadata:
         name: Model name or identifier for the prediction.
         type: Type of model (e.g., 'model', 'postprocessor', 'ensemble').
         targets: List of target variable names (e.g., ['pred_ged_sb', 'pred_ged_ns']).
-        category: Either 'forecast' or 'historical' to categorize the prediction.
+        category: One of ``FILE_CATEGORIES``.
         description: Optional human-readable description of the prediction file.
 
     Raises:
         TypeError: If any argument has an incorrect type.
-        ValueError: If category is not 'forecast' or 'historical'.
+        ValueError: If category is not one of ``FILE_CATEGORIES``.
 
     Example:
         >>> metadata = FileMetadata(
@@ -144,13 +151,13 @@ class FileMetadata:
             name: Model name or identifier.
             type: Type of model (e.g., 'model', 'postprocessor', 'ensemble').
             targets: List of target variable names being predicted.
-            category: Must be either 'forecast' or 'historical'.
+            category: Must be one of ``FILE_CATEGORIES``.
             description: Optional description of the file.
 
         Raises:
             TypeError: If loa, name, or type are not strings, if targets is not
                 a list of strings, or if description is not a string/None.
-            ValueError: If category is not 'forecast' or 'historical'.
+            ValueError: If category is not one of ``FILE_CATEGORIES``.
         """
         if not isinstance(loa, str):
             raise TypeError("loa must be a string")
@@ -172,8 +179,8 @@ class FileMetadata:
                 f"write, which happens AFTER the file has been uploaded and would "
                 f"leave an orphan in the bucket."
             )
-        if category not in ["forecast", "historical"]:
-            raise ValueError(f"category must be either 'forecast' or 'historical'. Got: {category}")
+        if category not in FILE_CATEGORIES:
+            raise ValueError(f"category must be one of {FILE_CATEGORIES}. Got: {category!r}")
 
         self.loa = loa
         self.name = name
@@ -309,7 +316,7 @@ class DatastoreModule:
             name: Model name or identifier. If None, uses model_path.model_name.
             type: Type of model (e.g., 'model', 'postprocessor', 'ensemble').
             targets: List of target variable names being predicted.
-            category: Must be 'forecast' or 'historical'.
+            category: Must be one of ``FILE_CATEGORIES``.
             description: Optional human-readable description.
 
         Returns:
