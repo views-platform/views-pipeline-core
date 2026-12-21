@@ -23,7 +23,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/); this project use
 
 ---
 
-## [Unreleased]
+## [3.7.0] — 2026-12-21
+
+### Added
+- **Two file categories for the FAO death tables** (#657): `FileMetadata` accepts
+  `historical_country` and `historical_admin1` beside `forecast` and `historical`. The four
+  live in one closed tuple, `FILE_CATEGORIES`, in `modules/datastore/datastore.py`. Any other
+  value is still refused before the upload, and the message lists the four. Written by
+  views-postprocessing (its #384), read by views-faoapi (its #812). ADR-046 §6 records the
+  table of categories.
 
 ### Removed
 - **Three unused pieces** (#633): the `DataFetchStrategy` protocol in `types.py`, which was
