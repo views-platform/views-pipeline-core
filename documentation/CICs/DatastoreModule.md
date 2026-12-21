@@ -25,7 +25,7 @@ Provides a high-level interface for uploading, downloading, searching, and manag
 
 ## 3. Responsibilities and Guarantees
 
-- **`FileMetadata`**: Validates all metadata fields at construction time. Enforces type safety (`TypeError`) and valid `category` values (`"forecast"` or `"historical"`, `ValueError`). The `to_dict()` method omits `description` if it is `None` or empty.
+- **`FileMetadata`**: Validates all metadata fields at construction time. Enforces type safety (`TypeError`) and valid `category` values (one of `FILE_CATEGORIES`, `ValueError`). The `to_dict()` method omits `description` if it is `None` or empty.
 - **`upload_data()`**: Uploads a file (`Path` or `str`) with validated metadata to the configured Appwrite bucket. On `storage_bucket_not_found` it **fails and logs the remediation command** -- it no longer creates the bucket and retries. Auto-creation meant a mistyped or renamed coordinate silently provisioned a new production bucket and published the forecast where nobody reads (register C-228). Returns `OperationResult`.
 - **`get_predictions_by_metadata()`**: Searches metadata documents with caller-supplied filters, automatically merging `model_path.model_name` as the `"name"` filter. Returns results sorted by `$createdAt` descending. Returns empty list on search failure.
 - **`download_prediction()`**: Downloads a file by ID with optional caching (`use_cache`, `validate_cache`, `save_path`). The `validate_cache` parameter (default `True`) controls whether cached files are checked against their TTL before reuse. Supports saving to disk (`save_path`) or returning bytes in-memory.
@@ -39,7 +39,7 @@ Provides a high-level interface for uploading, downloading, searching, and manag
 
 - Constructor requires an `AppwriteConfig` instance with valid `endpoint`, `project_id`, `credentials`, `bucket_id`, and optionally `collection_name`, `collection_id`, `database_id`, and `path_manager`.
 - `upload_data()` expects `file` as `Path`, `str`, or `pd.DataFrame` (DataFrame not yet implemented). `filename`, `loa`, `type`, `targets`, and `category` are required. `name` defaults to `model_path.model_name` if `None`.
-- `category` must be `"forecast"` or `"historical"`.
+- `category` must be one of `FILE_CATEGORIES`: `"forecast"`, `"historical"`, `"historical_country"`, `"historical_admin1"`.
 - `targets` must be a `List[str]`.
 - Assumes `AppWriteFileModule` and `metadata_manager` are correctly configured and accessible.
 

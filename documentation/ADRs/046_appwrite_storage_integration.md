@@ -1,6 +1,6 @@
 # ADR-046: Appwrite as Secondary Cloud Storage for views-faoapi
 
-**Status:** Accepted — **amended in part 2026-07-31**
+**Status:** Accepted — **amended in part 2026-07-31 and 2026-12-21**
 **Date:** 2026-04-08
 **Deciders:** Project maintainers
 **Amended by:** þing-02 (the platform Identity/Secrets/Configuration assembly, ratified
@@ -187,6 +187,26 @@ prevents redundant uploads during reruns and keeps storage costs predictable.
 `AppWriteFileModule` creates it automatically. This removes manual setup steps from
 deployment and ensures that fresh environments are self-provisioning.
 
+### 6. File categories
+
+> **ADDED 2026-12-21.** Every uploaded file carries a `category`, and readers select files
+> by it. `FileMetadata` accepts only the values in the closed tuple `FILE_CATEGORIES`
+> (`modules/datastore/datastore.py`) and refuses any other before the file is uploaded.
+>
+> | Category | Holds | Written by | Read by |
+> |---|---|---|---|
+> | `forecast` | forecasts | models, ensembles, views-postprocessing | views-postprocessing, the partner APIs |
+> | `historical` | observed history per grid cell | views-postprocessing | the partner APIs |
+> | `historical_country` | recorded deaths per country, counted from events | views-postprocessing ([views-postprocessing#384](https://github.com/views-platform/views-postprocessing/issues/384)) | views-faoapi ([views-faoapi#812](https://github.com/views-platform/views-faoapi/issues/812)) |
+> | `historical_admin1` | recorded deaths per province, counted from events | views-postprocessing (#384 there) | views-faoapi (#812 there) |
+>
+> The last two were added for the FAO delivery. The maintainer chose to name them in the
+> closed list rather than carry them in the free `type` field: "We can expand interfaces, but
+> only when we think really careful about it. Because we would rather have a slightly wider
+> interface than a broken one." A new category is a change to this tuple, its test and this
+> table. The store's collection itself declares `category` as a plain string; the list is
+> enforced by `FileMetadata` before upload.
+
 ---
 
 ## Consequences
@@ -259,6 +279,7 @@ in place under a dated banner. Nothing in this ADR has been deleted.*
 | §4 SHA-256 deduplication | Amended — what happens when the check cannot *complete* | A failed read was treated as absence and deleted live metadata; a failed lookup caused duplicate uploads | C-231/#329, C-232 |
 | §5 Auto-bucket creation | **Superseded** | Convenience and hazard were the same mechanism; it also blocked least privilege platform-wide | PLATFORM-001 §6, C-228, #331 |
 | Consequences | One positive withdrawn, one negative corrected, three added | See §5 and §1 | — |
+| §6 File categories | **Added 2026-12-21** — the closed list of categories, two new ones for the FAO death tables | Readers select by category; an unlisted value is refused before upload | views-postprocessing#384, views-faoapi#812 |
 
 **Deliberate divergence from the þing text, recorded rather than silently reinterpreted:**
 þing-02 row C1 (#322) asks that half-succeeded writes *raise*. They do not; they are

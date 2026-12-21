@@ -116,15 +116,41 @@ class TestPredictionMetadata:
                 description=123
             )
 
-    def test_invalid_category_value(self):
-        """Test that invalid category value raises ValueError"""
-        with pytest.raises(ValueError, match="category must be either 'forecast' or 'historical'"):
+    @pytest.mark.parametrize(
+        "category",
+        ["forecast", "historical", "historical_country", "historical_admin1"],
+    )
+    def test_each_listed_category_is_accepted(self, category):
+        """The two historical_* categories carry the FAO death tables (ADR-046, 2026-12-21)."""
+        metadata = FileMetadata(
+            loa="country",
+            name="test_model",
+            type="fatalities",
+            targets=["target1"],
+            category=category,
+        )
+        assert metadata.to_dict()["category"] == category
+
+    def test_the_category_list_is_closed_at_exactly_four(self):
+        """Adding a category is a deliberate change to what readers can select on."""
+        from views_pipeline_core.modules.datastore.datastore import FILE_CATEGORIES
+
+        assert FILE_CATEGORIES == (
+            "forecast", "historical", "historical_country", "historical_admin1",
+        )
+
+    @pytest.mark.parametrize(
+        "category", ["invalid_category", "historical_pgm", "Forecast", " forecast", "", None]
+    )
+    def test_invalid_category_value(self, category):
+        """An unlisted category is refused, and the message names the four allowed."""
+        with pytest.raises(ValueError, match="historical_country.*historical_admin1"):
             FileMetadata(
                 loa="country",
                 name="test_model",
                 type="fatalities",
                 targets=["target1"],
-                category="invalid_category"
+                category=category,
             )
 
     def test_to_dict_with_description(self):
@@ -319,6 +345,25 @@ class TestPredictionStoreManager:
         )
         
         assert result.success
+
+    def test_an_unlisted_category_is_refused_before_the_file_is_uploaded(
+        self, prediction_store, mock_appwrite_manager, tmp_path
+    ):
+        test_file = tmp_path / "test.parquet"
+        test_file.write_text("test content")
+
+        with pytest.raises(ValueError, match="category must be one of"):
+            prediction_store.upload_data(
+                file=test_file,
+                filename="test.parquet",
+                loa="country",
+                name="test_model",
+                type="fatalities",
+                targets=["target1"],
+                category="historical_pgm",
+            )
+
+        mock_appwrite_manager.upload_file_with_metadata.assert_not_called()
 
     def test_upload_data_dataframe_not_implemented(self, prediction_store):
         """Test that uploading DataFrame raises NotImplementedError"""

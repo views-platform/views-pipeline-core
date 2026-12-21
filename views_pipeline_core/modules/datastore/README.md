@@ -86,7 +86,7 @@ metadata = FileMetadata(
     name="fatalities_model_v2",             # Model name
     type="model",                           # Type: model, postprocessor, ensemble
     targets=["pred_ged_sb", "pred_ged_ns"], # Target variables
-    category="forecast",                    # forecast or historical
+    category="forecast",                    # one of FILE_CATEGORIES
     description="Optional description"      # Optional
 )
 
@@ -102,7 +102,7 @@ metadata_dict = metadata.to_dict()
 | `name` | str | Yes | Model name or identifier |
 | `type` | str | Yes | Type of model ('model', 'postprocessor', 'ensemble') |
 | `targets` | List[str] | Yes | List of target variable names |
-| `category` | str | Yes | Must be 'forecast' or 'historical' |
+| `category` | str | Yes | One of `FILE_CATEGORIES`: 'forecast', 'historical', 'historical_country', 'historical_admin1' |
 | `description` | str | No | Human-readable description |
 
 ### DatastoreModule
@@ -256,7 +256,7 @@ Files uploaded through DatastoreModule have the following metadata structure:
 | `name` | string | Model name |
 | `type` | string | Model type (model, postprocessor, ensemble) |
 | `targets` | array | List of target variable names |
-| `category` | string | Either 'forecast' or 'historical' |
+| `category` | string | One of `FILE_CATEGORIES`: 'forecast', 'historical', 'historical_country', 'historical_admin1' |
 | `description` | string | Optional description |
 | `fileId` | string | Appwrite storage file ID |
 | `filename` | string | Original filename |
