@@ -4,6 +4,10 @@
 **Governing ADR:** ADR-044 (Technical Risk Register)
 **Entry count:** 384 concerns (213 resolved) + 42 disagreements — 5 relocated to views-reporting
 
+> **Release gate — pipeline-core 3.7.0 — OPEN.** Prepared 2026-12-21. Two file categories
+> for the FAO death tables (#657), plus the removals of unused code merged since 3.6.0
+> (#632, #633, #635). Released on the maintainer's go of 2026-12-21.
+
 > **Release gate — pipeline-core 3.6.0 — ~~OPEN~~ SHIPPED.** Prepared 2026-11-25. Shipped 2026-11-25. **The delivery's
 > metadata calls move to TablesDB** (epic #599: #603, #604), so a key minted in a
 > per-audience Appwrite project after the rename can deliver; also the run-name fix (#612).
